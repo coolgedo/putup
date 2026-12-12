@@ -178,7 +178,7 @@ const rows=n=>(RAW[n]||[]).slice(1);
 const cls=t=>{t=String(t);
   if(/آمن|تغطي|ساري|مجدول|مدفوع/.test(t))return'ok';
   if(/متوسط|معتدل|قريب|عاجل/.test(t))return'warn';
-  if(/خطر|ناقصة|متأخر|منتهي/.test(t))return'bad';return'neu'};
+  if(/خطر|ناقصة|متأخر|منتهي|حرج/.test(t))return'bad';return'neu'};
 const tag=t=>`<span class="tag ${cls(t)}">${esc(t)}</span>`;
 const tip=(id,t)=>`<button class="i" onclick="document.getElementById('${id}').classList.toggle('show')" aria-label="شرح">i</button><div class="tip" id="${id}">${t}</div>`;
 
@@ -265,7 +265,7 @@ function vSum(){const s=settings(),m=monRows(),sm=sumRows();
   const noBal=!balDate;const stc=noBal?'':(cls(st)==='neu'?'':cls(st));
   const al=[];
   rows('الالتزامات').filter(x=>String(x[0]).trim()).forEach(x=>{if(x[6]==='متأخر'||x[6]==='عاجل')al.push(`${esc(x[0])}: ${x[6]} (${fmt(x[1])} د.ك، استحقاق ${dLabel(x[2])})`)});
-  rows('المستندات').filter(x=>String(x[0]).trim()).forEach(x=>{if(x[4]==='منتهي'||x[4]==='قريب الانتهاء')al.push(`${esc(x[0])}: ${x[4]} (${dLabel(x[2])})`)});
+  rows('المستندات').filter(x=>String(x[0]).trim()).forEach(x=>{if(x[4]==='منتهي'||x[4]==='حرج'||x[4]==='قريب الانتهاء')al.push(`${esc(x[0])}: ${x[4]} (${dLabel(x[2])})`)});
   const okN=m.filter(r=>r.v==='الخطة تغطي').length,worst=m.length?m.reduce((a,b)=>a.diff<b.diff?a:b):null;
   const ins=[];if(m.length){ins.push(`الخطة تغطي الالتزامات في ${okN} شهر من ${m.length}.`);if(worst&&worst.diff<0)ins.push(`أضعف شهر في الخطة: ${mLabel(worst.d)}، ناقص ${fmt(-worst.diff)} د.ك عن التارجت.`)}
   return `<p class="asof">آخر تحديث: ${at?new Date(at).toLocaleString('ar-EG-u-nu-latn'):'-'}</p>
@@ -468,7 +468,7 @@ function vOb(){const r=rows('الالتزامات').filter(x=>String(x[0]).trim(
   ${r.map(x=>`<div class="item ${cls(x[6])}"><div><b>${esc(x[0])}</b><small>${esc(x[3])} · استحقاق ${dLabel(x[2])}${x[5]!==''?` · باقي ${fmt0(x[5])} يوم`:''}</small></div><div style="text-align:left"><b class="num">${fmt(x[1])}</b><br>${tag(x[6]||'-')}</div></div>`).join('')}</div>`}
 
 // ---------- المستندات ----------
-function vDocs(){const r=rows('المستندات').filter(x=>String(x[0]).trim()!=='');
+function vDocs(){const r=rows('المستندات').filter(x=>String(x[0]).trim()!=='').sort((a,b)=>(a[2]||'9999')<(b[2]||'9999')?-1:1);
   if(!r.length)return'<div class="card"><h2>المستندات</h2><div class="empty">لا توجد مستندات مسجلة بعد. الإقامات والتراخيص هتظهر هنا بتاريخ الانتهاء.</div></div>';
   return `<div class="card"><h2>المستندات</h2>${r.map(x=>`<div class="item ${cls(x[4])}"><div><b>${esc(x[0])}</b><small>${esc(x[1])} · ينتهي ${dLabel(x[2])}${x[3]!==''?` · باقي ${fmt0(x[3])} يوم`:''}</small></div>${tag(x[4]||'-')}</div>`).join('')}</div>`}
 
