@@ -227,12 +227,6 @@ function vSum(){const s=settings(),m=monRows(),sm=sumRows();
    <div class="v num" style="font-size:1.6rem;font-weight:700">${fmt(yTot)} <small style="font-size:.9rem;font-weight:400">د.ك</small></div>
    <p class="sub" style="margin:2px 0 0">${lastS?'حتى '+dLabel(lastS)+' (آخر مبيعات مسجلة)':'لا توجد مبيعات مسجلة بعد'}</p></div>
   ${al.length?`<ul class="insights card" style="padding:12px">${al.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}
-  <div class="kpis">
-   <div class="kpi"><div class="l">نقطة التعادل شهرياً${tip('t1','عدد التذاكر اللي لازم يحضروا في الشهر عشان المبيعات تغطي المصروفات الثابتة (الإيجار والرواتب) فقط.')}</div><div class="v num">${fmt0(s.be)} تذكرة</div><div class="h">بسعر ورشة ${fmt(s.price)} د.ك</div></div>
-   <div class="kpi"><div class="l">مصروفات ثابتة شهرياً</div><div class="v num">${fmt(s.fixed)}</div><div class="h">د.ك</div></div>
-   <div class="kpi"><div class="l">هامش التذكرة</div><div class="v num">${fmt(s.margin)}</div><div class="h">د.ك</div></div>
-   <div class="kpi"><div class="l">هامش الأمان</div><div class="v num">${pc(s.safety)}</div><div class="h">فوق الالتزامات</div></div>
-  </div>
   ${ins.length?`<ul class="insights card" style="padding:12px">${ins.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}
   <details class="card"><summary>الشهور بالتفصيل</summary><p class="sub" style="margin-top:6px">الفعلي من تبويب المبيعات والمصروفات</p>
   <div class="tbl"><table><thead><tr><th>الشهر</th><th>التذاكر</th><th>المبيعات</th><th>مصروفات أخرى</th><th>ثابتة</th><th>الصافي</th><th>الحالة</th></tr></thead><tbody>
