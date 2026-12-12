@@ -126,7 +126,7 @@ const DEFAULT_API='https://script.google.com/macros/s/AKfycbzDX776JY8PDYWG41cwRw
 const API=new URLSearchParams(location.search).get('api')||DEFAULT_API;
 const KEYSTORE='pu-key';
 const TABS=[['sum','الملخص'],['mon','المتابعة الشهرية'],['plan','التارجت'],['sales','المبيعات'],['ob','الالتزامات'],['docs','المستندات'],['calc','التسعير']];
-let RAW={},tab='mon',selMonth=null,at=null;
+let RAW={},tab='sum',selMonth=null,at=null;
 
 // ---------- مساعدات ----------
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
