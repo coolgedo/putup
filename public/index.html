@@ -142,6 +142,11 @@ details.card summary{cursor:pointer;font-weight:600;font-size:1.05rem}
 .be .mk b{position:absolute;white-space:nowrap;font-size:.74rem;font-weight:500;color:var(--ink);top:-22px;right:0;transform:translateX(50%)}
 .be .mk.t{border-color:var(--amber)}.be .mk.t b{top:auto;bottom:-24px}
 .be .axis{display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted)}
+
+.mpick{display:flex;gap:8px;margin-bottom:12px}
+.mpick select{flex:1;margin:0;font-size:1.02rem;font-weight:600;padding:11px 12px;border-radius:12px;background:var(--surface)}
+.mpick .arr{font:inherit;font-size:1.4rem;line-height:1;width:46px;border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:12px;cursor:pointer}
+.mpick .arr:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
@@ -253,10 +258,13 @@ function vSum(){const s=settings(),m=monRows(),sm=sumRows();
   </tbody></table></div></details>`}
 
 // ---------- المتابعة الشهرية ----------
+const mpick=(ds,cur,fn,stepFn,lab)=>`<div class="mpick"><button class="arr" onclick="${stepFn}(-1)" aria-label="الشهر السابق" ${ds[0]===cur?'disabled':''}>›</button><select onchange="${fn}(this.value)" aria-label="اختيار الشهر">${ds.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${mLabel(d)}${lab(d)}</option>`).join('')}</select><button class="arr" onclick="${stepFn}(1)" aria-label="الشهر التالي" ${ds[ds.length-1]===cur?'disabled':''}>‹</button></div>`;
+
 function curMonth(m){if(selMonth&&m.some(r=>r.d===selMonth))return selMonth;
   const now=new Date(),k=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
   selMonth=m.some(r=>r.d===k)?k:(m[0]?m[0].d:null);return selMonth}
 function pickMonth(d){selMonth=d;render()}
+function monStep(n){const m=monRows(),i=m.findIndex(x=>x.d===selMonth)+n;if(i>=0&&i<m.length)pickMonth(m[i].d)}
 function vMon(){const m=monRows();if(!m.length)return'<div class="empty">لا توجد بيانات للمتابعة بعد.</div>';
   const cur=curMonth(m),r=m.find(x=>x.d===cur);
   const pct=r.tg?r.act/r.tg:0,rem=Math.max(0,r.tg-r.act),kids=r.price?Math.ceil(rem/r.price):0;
@@ -268,7 +276,7 @@ function vMon(){const m=monRows();if(!m.length)return'<div class="empty">لا ت
   else msg=`فاضل ${fmt(rem)} د.ك على التارجت، يعني حوالي ${fmt0(kids)} تذكرة بسعر ورشة الشهر`;
   const dot=x=>x.act>=x.tg&&x.tg>0?'ok':x.act>0?'warn':'';
   const mx=Math.max(...m.map(x=>Math.max(x.tg,x.plan)),1);
-  return `<div class="chips">${m.map(x=>`<button class="chip ${x.d===cur?'on':''}" onclick="pickMonth('${x.d}')"><i class="${dot(x)}"></i>${mShort(x.d)}</button>`).join('')}</div>
+  return `${mpick(m.map(x=>x.d),cur,'pickMonth','monStep',d=>{const x=m.find(y=>y.d===d);return x.act>=x.tg&&x.tg>0?' · ✓ مغطّى':x.act>0?' · '+pc(x.pct):''})}
   <div class="card"><h2>${mLabel(cur)}</h2>
    <p class="sub">التارجت = الالتزامات + هامش الأمان ${tip('t2','الالتزامات بتتجمع من تبويب الالتزامات (الشهرية كل شهر، والمرة الواحدة في شهرها)، وبنضيف عليها هامش الأمان. المحقق هو إجمالي المبيعات المسجلة في الشهر.')}</p>
    <div class="hero2">
@@ -305,6 +313,7 @@ function planCur(p){if(planSel&&p.some(r=>r.d===planSel))return planSel;
   const now=new Date(),k=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
   planSel=p.some(r=>r.d===k)?k:(p[0]?p[0].d:null);return planSel}
 function planPick(d){planSel=d;pf=null;pfMsg='';render()}
+function planStep(n){const p=planRows(),i=p.findIndex(x=>x.d===planSel)+n;if(i>=0&&i<p.length)planPick(p[i].d)}
 function pfSet(k,v){if(!pf)return;pf[k]=(k==='season'||k==='note')?v:N(v);pfMsg='';planCalc()}
 function planCompute(f,ob,tg){const P=settings().price;
   const pa=P*(1-f.disc/100),rd=f.dt*pa,rf=f.ft*P,re=f.ev*f.evp,rt=rd+rf+re,tk=f.dt+f.ft,avg=tk?(rd+rf)/tk:P;
@@ -313,8 +322,9 @@ function planCompute(f,ob,tg){const P=settings().price;
 function vPlan(){const p=planRows(),m=monRows();if(!p.length)return'<div class="empty">لا توجد خطة بعد.</div>';
   const cur=planCur(p),r=p.find(x=>x.d===cur);
   if(!pf)pf={season:SEASONS.includes(r.season)?r.season:'عادي',note:String(r.note||''),dt:r.dt,disc:Math.round(r.disc*100),ft:r.ft,ev:r.ev,evp:r.evp};
-  const dot=x=>{const q=m.find(y=>y.d===x.d);return q&&q.plan>=q.tg&&q.tg>0?'ok':'warn'};
-  return `<div class="chips">${p.map(x=>`<button class="chip ${x.d===cur?'on':''}" onclick="planPick('${x.d}')"><i class="${dot(x)}"></i>${mShort(x.d)}</button>`).join('')}</div>
+  const lab=d=>{const q=m.find(y=>y.d===d);return q&&q.tg>0?(q.plan>=q.tg?' · ✓ تغطي':' · ✗ ناقصة'):''};
+  return `${mpick(p.map(x=>x.d),cur,'planPick','planStep',lab)}
+  <div class="card" id="pbe"></div>
   <div class="card"><h2>خطة ${mLabel(cur)}</h2><p class="sub">عدّل الأرقام وشوف النتيجة فوراً، وبعدها اضغط حفظ عشان تتسجل في الشيت.</p>
    <div class="frm">
     <label>الموسم<select onchange="pfSet('season',this.value)">${SEASONS.map(x=>`<option ${x===pf.season?'selected':''}>${x}</option>`).join('')}</select></label>
@@ -328,12 +338,12 @@ function vPlan(){const p=planRows(),m=monRows();if(!p.length)return'<div class="
    </div>
    <div class="savebar"><button class="btn" id="psave" onclick="planSave()" disabled>حفظ في الشيت</button><span class="st" id="pmsg"></span></div>
   </div>
-  <div class="card" id="pres"></div>
+  <div class="card" id="pdet"></div>
   <div class="card"><h2>السنة كلها</h2><p class="sub">اضغط على شهر عشان تفتحه</p>
    <div class="tbl"><table><thead><tr><th>الشهر</th><th>الموسم</th><th>التذاكر</th><th>إيراد الخطة</th><th>التارجت</th><th>الحكم</th><th>نقطة التعادل</th></tr></thead><tbody>
    ${p.map(x=>{const q=m.find(y=>y.d===x.d)||{tg:0,v:'-'};return `<tr class="click ${x.d===cur?'sel':''}" onclick="planPick('${x.d}')"><td>${mLabel(x.d)}</td><td>${tag(x.season||'عادي')}</td><td class="n">${fmt0(x.tk)}</td><td class="n">${fmt(x.rt)}</td><td class="n">${fmt(q.tg)}</td><td>${tag(q.v)}</td><td class="n">${fmt0(x.be)}</td></tr>`}).join('')}
    </tbody></table></div></div>`}
-function planCalc(){const el=document.getElementById('pres');if(!el||!pf)return;
+function planCalc(){const el=document.getElementById('pbe'),el2=document.getElementById('pdet');if(!el||!el2||!pf)return;
   const p=planRows(),m=monRows(),r=p.find(x=>x.d===planSel),q=m.find(x=>x.d===planSel)||{ob:0,tg:0};
   const c=planCompute(pf,q.ob,q.tg),diff=c.rt-q.tg;
   const v=q.tg===0?'لا التزامات':diff>=0?'الخطة تغطي':'الخطة ناقصة';
@@ -342,11 +352,11 @@ function planCalc(){const el=document.getElementById('pres');if(!el||!pf)return;
   const msg=c.tk>=c.tt?`خطتك (${fmt0(c.tk)} تذكرة) تحقق التارجت وزيادة ${fmt0(c.tk-c.tt)} تذكرة.`
     :c.tk>=c.be?`خطتك (${fmt0(c.tk)} تذكرة) فوق نقطة التعادل، بس ناقصة ${fmt0(c.tt-c.tk)} تذكرة عن التارجت (مع هامش الأمان).`
     :`خطتك (${fmt0(c.tk)} تذكرة) تحت نقطة التعادل، محتاجة ${fmt0(c.be-c.tk)} تذكرة على الأقل.`;
-  el.innerHTML=`<h2>نتيجة الخطة</h2><p class="msg">${msg}</p>
+  el.innerHTML=`<h2>نقطة التعادل والخطة</h2><p class="msg">${msg}</p>
    <div class="be"><div class="track"><span class="fill ${col}" style="width:${pos(c.tk)}%"></span>
     <i class="mk" style="right:${pos(c.be)}%"><b>نقطة التعادل ${fmt0(c.be)}</b></i><i class="mk t" style="right:${pos(c.tt)}%"><b>التارجت ${fmt0(c.tt)}</b></i></div>
-    <div class="axis"><span>0</span><span>${fmt0(mx)} تذكرة</span></div></div>
-   <div class="mini">
+    <div class="axis"><span>0</span><span>${fmt0(mx)} تذكرة</span></div></div>`;
+  el2.innerHTML=`<h2>تفاصيل الخطة</h2><div class="mini" style="margin-top:8px">
     <div><small>سعر التذكرة بعد الخصم</small><b class="num">${fmt(c.pa)}</b></div>
     <div><small>إيراد التذاكر بخصم</small><b class="num">${fmt(c.rd)}</b></div>
     <div><small>إيراد التذاكر الكاملة</small><b class="num">${fmt(c.rf)}</b></div>
