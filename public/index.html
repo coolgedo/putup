@@ -227,6 +227,7 @@ const svd=l=>{const v=sv(l);return isDate(v)&&v>'2000'?v:''};
 function vSum(){const s=settings(),m=monRows(),sm=sumRows();
   const bal=N(sv('رصيد البنك الحالي (د.ك)')),balDate=svd('تاريخ آخر رصيد مسجل'),upto=svd('حتى تاريخ (آخر عملية)');
   const ob=N(sv('التزامات الشهر (د.ك)')),paid=N(sv('المدفوع منها هذا الشهر (إيجار ورواتب)')),rem=N(sv('المتبقي من التزامات الشهر (د.ك)')),after=N(sv('المتبقي بعد التزامات الشهر (د.ك)'));
+  const need=N(sv('المطلوب كاملاً (المتبقي + الشهر القادم) (د.ك)')),gap=bal-need;
   const st=String(sv('الوضع')||''),why=sv('سبب الوضع'),days=sv('أيام الكاش'),cash=N(sv('رصيد الكاش (د.ك)')),cashSet=svd('تاريخ آخر رصيد كاش مسجل');
   const yTot=N(sv('إجمالي مبيعات السنة (د.ك)')),lastS=svd('آخر تاريخ مبيعات'),mon=svd('الشهر المرجعي');
   const yr=(mon||(sm[0]&&sm[0].d)||'').slice(0,4);
@@ -242,9 +243,7 @@ function vSum(){const s=settings(),m=monRows(),sm=sumRows();
    <div class="when">${upto?'حتى '+dLabel(upto)+' (آخر عملية مسجلة)':''}</div></div></div>
   <div class="kpis">
    <div class="kpi hero"><div class="l">رصيد البنك${tip('t0','آخر رصيد سجلته في تبويب رصيد البنك، زائد المبيعات البنكية ناقص المصروفات البنكية اللي اتسجلت بعد تاريخه. النقدي ما بيدخلش هنا.')}</div><div class="v num">${fmt(bal)}</div><div class="h">د.ك${balDate?' · آخر رصيد مسجل '+dLabel(balDate):' · لم يُسجَّل رصيد بعد'}</div></div>
-   <div class="kpi"><div class="l">التزامات ${mon?mLabel(mon):'الشهر'}</div><div class="v num">${fmt(ob)}</div><div class="h">د.ك · مدفوع ${fmt(paid)}</div></div>
-   <div class="kpi"><div class="l">متبقي من الالتزامات</div><div class="v num">${fmt(rem)}</div><div class="h">د.ك</div></div>
-   <div class="kpi"><div class="l">المتبقي بعد الالتزامات</div><div class="v num ${after<0?'neg':'pos'}">${fmt(after)}</div><div class="h">د.ك</div></div>
+   <div class="kpi"><div class="l">المطلوب قدام${tip('t1','المتبقي من التزامات الشهر الحالي، زائد إيجار ورواتب الشهر القادم. ما بيحسبش مبيعات لسه ما اتسجلتش.')}</div><div class="v num">${fmt(need)}</div><div class="h">د.ك · ${need?(gap>=0?'الرصيد زيادة عنه '+fmt(gap):'الرصيد ناقص عنه '+fmt(-gap)):'مفيش التزامات قدام'}</div></div>
    ${(cash!==0||cashSet)?`<div class="kpi"><div class="l">رصيد الكاش</div><div class="v num">${fmt(cash)}</div><div class="h">د.ك · نقدي خارج البنك${upto?' · حتى '+dLabel(upto):''}</div></div>`:''}
   </div>
   <div class="card lnk" onclick="go('sales')" role="button" tabindex="0"><span class="go">فتح المبيعات ←</span><h2>إجمالي مبيعات ${yr||''}</h2>
