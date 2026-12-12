@@ -123,6 +123,22 @@ details.card summary{cursor:pointer;font-weight:600;font-size:1.05rem}
 .chart svg{width:100%;height:auto;display:block}
 .leg{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--muted);margin-top:8px}
 .leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-inline-end:5px}
+
+.frm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.frm label{margin:0}.frm .wide{grid-column:1/-1}
+.btn{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 22px;background:var(--navy);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){.btn{color:#0C1630}}
+.btn:disabled{opacity:.45;cursor:default}
+.savebar{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.savebar .st{font-size:.88rem;color:var(--muted)}.savebar .st.ok{color:var(--good)}.savebar .st.bad{color:var(--bad)}
+.be{margin:10px 0 4px}
+.be .track{position:relative;height:16px;border-radius:9px;background:var(--line);margin:34px 0 34px}
+.be .fill{position:absolute;top:0;bottom:0;right:0;border-radius:9px;background:var(--neutral);transition:width .5s}
+.be .fill.ok{background:var(--good)}.be .fill.warn{background:var(--amber)}.be .fill.bad{background:var(--bad)}
+.be .mk{position:absolute;top:-6px;bottom:-6px;width:0;border-right:2px dashed var(--ink)}
+.be .mk b{position:absolute;white-space:nowrap;font-size:.74rem;font-weight:500;color:var(--ink);top:-22px;right:0;transform:translateX(50%)}
+.be .mk.t{border-color:var(--amber)}.be .mk.t b{top:auto;bottom:-24px}
+.be .axis{display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -189,13 +205,13 @@ const base=(tab,key)=>{const a=RAW[tab]||[];const i=a.findIndex(r=>String(r[0]||
 const settings=()=>{const a=RAW['الإعدادات']||[],b=base('الإعدادات','البند');const g=o=>N((a[b+o]||[])[1]);return{fixed:g(4),price:g(5),margin:g(7),be:g(8),safety:g(13)}};
 const sumRows=()=>rows('الملخص').filter(r=>isDate(r[0])).map(r=>({d:r[0],kids:N(r[1]),sales:N(r[2]),oth:N(r[3]),fix:N(r[4]),net:N(r[5]),pct:N(r[6]),st:r[7]}));
 const monRows=()=>rows('المتابعة الشهرية').filter(r=>isDate(r[0])&&r.length>6).map(r=>({d:r[0],ob:N(r[1]),tg:N(r[2]),plan:N(r[3]),diff:N(r[4]),v:r[5],act:N(r[6]),pct:N(r[7]),price:N(r[8]),extra:N(r[9])}));
-const planRows=()=>rows('التارجت').filter(r=>isDate(r[0])).map(r=>({d:r[0],season:r[1],note:r[2],disc:N(r[3]),kids:N(r[4]),price:N(r[5]),ev:N(r[6]),evp:N(r[7]),rw:N(r[8]),re:N(r[9]),rt:N(r[10])}));
+const planRows=()=>rows('التارجت').filter(r=>isDate(r[0])).map(r=>({d:r[0],season:r[1],note:r[2],dt:N(r[3]),disc:N(r[4]),ft:N(r[5]),ev:N(r[6]),evp:N(r[7]),pa:N(r[8]),rd:N(r[9]),rf:N(r[10]),re:N(r[11]),rt:N(r[12]),tk:N(r[13]),avg:N(r[14]),be:N(r[15]),tt:N(r[16])}));
 
 // ---------- التنقل ----------
 function initNav(){document.getElementById('nav').innerHTML=TABS.map(([k,t])=>`<button role="tab" data-k="${k}" class="${k===tab?'on':''}" onclick="go('${k}')">${t}</button>`).join('')}
 function go(k){tab=k;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));render()}
 function render(){const v={sum:vSum,mon:vMon,plan:vPlan,sales:vSales,ob:vOb,docs:vDocs,calc:vCalc}[tab];
-  document.getElementById('main').innerHTML=v();if(tab==='mon')animMon();if(tab==='calc')calcUpd()}
+  document.getElementById('main').innerHTML=v();if(tab==='mon')animMon();if(tab==='calc')calcUpd();if(tab==='plan')planCalc()}
 
 // ---------- الملخص ----------
 const sv=l=>{const r=(RAW['الملخص']||[]).find(x=>String(x[0]).trim()===l);return r?r[1]:''};
@@ -279,12 +295,79 @@ function animMon(){const ring=document.getElementById('ring');if(!ring)return;
   const t0=performance.now(),D=1000;
   (function step(t){const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);n.textContent=Math.round(p*100*e)+'%';if(k<1)requestAnimationFrame(step)})(t0)}
 
-// ---------- التارجت ----------
-function vPlan(){const p=planRows();if(!p.length)return'<div class="empty">لا توجد خطة بعد.</div>';
-  return `<div class="card"><h2>خطة السنة</h2><p class="sub">بتتعدّل من تبويب التارجت في الشيت، والمتابعة بتتحدث تلقائي</p>
-  <div class="tbl"><table><thead><tr><th>الشهر</th><th>الموسم</th><th>الخصم</th><th>التذاكر</th><th>سعر الورشة</th><th>إيفنتات</th><th>إيراد الورش</th><th>إيراد الإيفنتات</th><th>إيراد الخطة</th></tr></thead><tbody>
-  ${p.map(r=>`<tr><td>${mLabel(r.d)}</td><td>${tag(r.season||'عادي')}</td><td class="n">${pc(r.disc)}</td><td class="n">${fmt0(r.kids)}</td><td class="n">${fmt(r.price)}</td><td class="n">${fmt0(r.ev)} × ${fmt0(r.evp)}</td><td class="n">${fmt(r.rw)}</td><td class="n">${fmt(r.re)}</td><td class="n"><b>${fmt(r.rt)}</b></td></tr>${r.note?`<tr><td colspan="9" class="sub" style="padding-top:0">${esc(r.note)}</td></tr>`:''}`).join('')}
-  </tbody></table></div></div>`}
+// ---------- التارجت (خطة الشهر + الحفظ) ----------
+let pf=null,planSel=null,pfMsg='';
+const SEASONS=['عادي','رمضان','مدارس','إجازة'];
+function planCur(p){if(planSel&&p.some(r=>r.d===planSel))return planSel;
+  const now=new Date(),k=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
+  planSel=p.some(r=>r.d===k)?k:(p[0]?p[0].d:null);return planSel}
+function planPick(d){planSel=d;pf=null;pfMsg='';render()}
+function pfSet(k,v){if(!pf)return;pf[k]=(k==='season'||k==='note')?v:N(v);pfMsg='';planCalc()}
+function planCompute(f,ob,tg){const P=settings().price;
+  const pa=P*(1-f.disc/100),rd=f.dt*pa,rf=f.ft*P,re=f.ev*f.evp,rt=rd+rf+re,tk=f.dt+f.ft,avg=tk?(rd+rf)/tk:P;
+  const be=avg>0?Math.ceil(Math.max(0,ob-re)/avg):0,tt=avg>0?Math.ceil(Math.max(0,tg-re)/avg):0;
+  return {P,pa,rd,rf,re,rt,tk,avg,be,tt}}
+function vPlan(){const p=planRows(),m=monRows();if(!p.length)return'<div class="empty">لا توجد خطة بعد.</div>';
+  const cur=planCur(p),r=p.find(x=>x.d===cur);
+  if(!pf)pf={season:SEASONS.includes(r.season)?r.season:'عادي',note:String(r.note||''),dt:r.dt,disc:Math.round(r.disc*100),ft:r.ft,ev:r.ev,evp:r.evp};
+  const dot=x=>{const q=m.find(y=>y.d===x.d);return q&&q.plan>=q.tg&&q.tg>0?'ok':'warn'};
+  return `<div class="chips">${p.map(x=>`<button class="chip ${x.d===cur?'on':''}" onclick="planPick('${x.d}')"><i class="${dot(x)}"></i>${mShort(x.d)}</button>`).join('')}</div>
+  <div class="card"><h2>خطة ${mLabel(cur)}</h2><p class="sub">عدّل الأرقام وشوف النتيجة فوراً، وبعدها اضغط حفظ عشان تتسجل في الشيت.</p>
+   <div class="frm">
+    <label>الموسم<select onchange="pfSet('season',this.value)">${SEASONS.map(x=>`<option ${x===pf.season?'selected':''}>${x}</option>`).join('')}</select></label>
+    <label>سعر التذكرة الكامل (د.ك)<input type="text" value="${fmt(settings().price)}" disabled></label>
+    <label>تذاكر بخصم (عدد)<input type="number" inputmode="numeric" min="0" value="${pf.dt}" oninput="pfSet('dt',this.value)"></label>
+    <label>نسبة الخصم (%)<input type="number" inputmode="decimal" min="0" max="100" value="${pf.disc}" oninput="pfSet('disc',this.value)"></label>
+    <label>تذاكر بسعر كامل (عدد)<input type="number" inputmode="numeric" min="0" value="${pf.ft}" oninput="pfSet('ft',this.value)"></label>
+    <label>عدد الإيفنتات<input type="number" inputmode="numeric" min="0" value="${pf.ev}" oninput="pfSet('ev',this.value)"></label>
+    <label>سعر الإيفنت (د.ك)<input type="number" inputmode="decimal" min="0" value="${pf.evp}" oninput="pfSet('evp',this.value)"></label>
+    <label class="wide">ملاحظة<input type="text" maxlength="200" value="${esc(pf.note)}" oninput="pfSet('note',this.value)"></label>
+   </div>
+   <div class="savebar"><button class="btn" id="psave" onclick="planSave()" disabled>حفظ في الشيت</button><span class="st" id="pmsg"></span></div>
+  </div>
+  <div class="card" id="pres"></div>
+  <div class="card"><h2>السنة كلها</h2><p class="sub">اضغط على شهر عشان تفتحه</p>
+   <div class="tbl"><table><thead><tr><th>الشهر</th><th>الموسم</th><th>التذاكر</th><th>إيراد الخطة</th><th>التارجت</th><th>الحكم</th><th>نقطة التعادل</th></tr></thead><tbody>
+   ${p.map(x=>{const q=m.find(y=>y.d===x.d)||{tg:0,v:'-'};return `<tr class="click ${x.d===cur?'sel':''}" onclick="planPick('${x.d}')"><td>${mLabel(x.d)}</td><td>${tag(x.season||'عادي')}</td><td class="n">${fmt0(x.tk)}</td><td class="n">${fmt(x.rt)}</td><td class="n">${fmt(q.tg)}</td><td>${tag(q.v)}</td><td class="n">${fmt0(x.be)}</td></tr>`}).join('')}
+   </tbody></table></div></div>`}
+function planCalc(){const el=document.getElementById('pres');if(!el||!pf)return;
+  const p=planRows(),m=monRows(),r=p.find(x=>x.d===planSel),q=m.find(x=>x.d===planSel)||{ob:0,tg:0};
+  const c=planCompute(pf,q.ob,q.tg),diff=c.rt-q.tg;
+  const v=q.tg===0?'لا التزامات':diff>=0?'الخطة تغطي':'الخطة ناقصة';
+  const mx=Math.max(c.tk,c.tt,c.be,1)*1.15,pos=x=>Math.min(100,x/mx*100);
+  const col=c.tk>=c.tt?'ok':c.tk>=c.be?'warn':'bad';
+  const msg=c.tk>=c.tt?`خطتك (${fmt0(c.tk)} تذكرة) تحقق التارجت وزيادة ${fmt0(c.tk-c.tt)} تذكرة.`
+    :c.tk>=c.be?`خطتك (${fmt0(c.tk)} تذكرة) فوق نقطة التعادل، بس ناقصة ${fmt0(c.tt-c.tk)} تذكرة عن التارجت (مع هامش الأمان).`
+    :`خطتك (${fmt0(c.tk)} تذكرة) تحت نقطة التعادل، محتاجة ${fmt0(c.be-c.tk)} تذكرة على الأقل.`;
+  el.innerHTML=`<h2>نتيجة الخطة</h2><p class="msg">${msg}</p>
+   <div class="be"><div class="track"><span class="fill ${col}" style="width:${pos(c.tk)}%"></span>
+    <i class="mk" style="right:${pos(c.be)}%"><b>نقطة التعادل ${fmt0(c.be)}</b></i><i class="mk t" style="right:${pos(c.tt)}%"><b>التارجت ${fmt0(c.tt)}</b></i></div>
+    <div class="axis"><span>0</span><span>${fmt0(mx)} تذكرة</span></div></div>
+   <div class="mini">
+    <div><small>سعر التذكرة بعد الخصم</small><b class="num">${fmt(c.pa)}</b></div>
+    <div><small>إيراد التذاكر بخصم</small><b class="num">${fmt(c.rd)}</b></div>
+    <div><small>إيراد التذاكر الكاملة</small><b class="num">${fmt(c.rf)}</b></div>
+    <div><small>إيراد الإيفنتات</small><b class="num">${fmt(c.re)}</b></div>
+    <div><small>إيراد الخطة</small><b class="num">${fmt(c.rt)}</b></div>
+    <div><small>متوسط سعر التذكرة</small><b class="num">${fmt(c.avg)}</b></div>
+    <div><small>التزامات الشهر</small><b class="num">${fmt(q.ob)}</b></div>
+    <div><small>التارجت (مع هامش الأمان)</small><b class="num">${fmt(q.tg)}</b></div>
+    <div><small>الفرق عن التارجت</small><b class="num ${diff<0?'neg':'pos'}">${fmt(diff)}</b></div>
+    <div><small>حكم الخطة</small><b>${tag(v)}</b></div>
+   </div>
+   <p class="sub" style="margin-top:10px">نقطة التعادل = عدد التذاكر اللي بيغطي التزامات الشهر بعد إيراد الإيفنتات، بمتوسط سعر التذكرة في خطتك.</p>`;
+  const dirty=!r||r.season!==pf.season||String(r.note||'')!==pf.note||r.dt!==pf.dt||Math.round(r.disc*100)!==pf.disc||r.ft!==pf.ft||r.ev!==pf.ev||r.evp!==pf.evp;
+  const b=document.getElementById('psave'),mg=document.getElementById('pmsg');
+  if(b)b.disabled=!dirty;if(mg){mg.className='st'+(pfMsg.startsWith('✓')?' ok':pfMsg?' bad':'');mg.textContent=pfMsg||(dirty?'فيه تعديلات لسه ما اتحفظتش':'')}}
+async function planSave(){const key=sget();if(!key||!pf)return;
+  if(pf.disc<0||pf.disc>100){pfMsg='نسبة الخصم لازم تكون من 0 لـ 100';planCalc();return}
+  const b=document.getElementById('psave');b.disabled=true;b.textContent='جاري الحفظ...';
+  try{
+    const res=await api({key,action:'savePlan',month:planSel,season:pf.season,note:pf.note,discTickets:pf.dt,discount:pf.disc/100,fullTickets:pf.ft,events:pf.ev,eventPrice:pf.evp});
+    if(res.ok){RAW=res.data;at=res.at;pf=null;pfMsg='✓ اتحفظت في الشيت';render();return}
+    pfMsg=res.error==='password'||res.error==='locked'?'كلمة السر مش مقبولة. اخرج وادخل تاني.':res.error==='action'?'الحفظ محتاج تحديث السكريبت (خطوة النشر) وبعدها يشتغل.':res.error==='busy'?'الشيت مشغول، جرّب تاني بعد ثواني.':'القيم مش مقبولة، راجع الأرقام.';
+  }catch(e){pfMsg='تعذّر الحفظ. اتأكد من الاتصال وجرّب تاني.'}
+  b.textContent='حفظ في الشيت';planCalc()}
 
 // ---------- المبيعات ----------
 function lineChart(labels,series){
