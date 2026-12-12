@@ -113,7 +113,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--navy);outline-o
 .kpi.hero .i{background:rgba(255,255,255,.22);color:#fff}
 @media (prefers-color-scheme:dark){.kpi.hero .i{background:rgba(12,22,48,.2);color:#0C1630}}
 td:first-child{white-space:nowrap}
-@media (max-width:560px){table{font-size:.8rem}th,td{padding:7px 4px}}
+table.inc td:first-child{width:38%}table.inc td,table.inc th{padding:7px 3px}@media (max-width:560px){table{font-size:.8rem}th,td{padding:7px 4px}}
 
 .stat{display:flex;align-items:center;gap:16px;border-radius:16px;padding:18px;margin-bottom:14px;border:1px solid var(--line);background:var(--surface);border-inline-start:8px solid var(--neutral)}
 .stat.ok{background:var(--goodbg);border-inline-start-color:var(--good)}.stat.warn{background:var(--warnbg);border-inline-start-color:var(--warn)}.stat.bad{background:var(--badbg);border-inline-start-color:var(--bad)}
@@ -161,7 +161,7 @@ details.card summary{cursor:pointer;font-weight:600;font-size:1.05rem}
 const DEFAULT_API='https://script.google.com/macros/s/AKfycbzDX776JY8PDYWG41cwRwjDtA9Wc47-X3xPtYJYaK9bjTefoxu5AJm1XDkX_AzbzFx2/exec';
 const API=new URLSearchParams(location.search).get('api')||DEFAULT_API;
 const KEYSTORE='pu-key';
-const TABS=[['sum','الملخص'],['mon','المتابعة الشهرية'],['plan','التارجت'],['sales','المبيعات'],['ob','الالتزامات'],['docs','المستندات'],['calc','التسعير']];
+const TABS=[['sum','الملخص'],['inc','قائمة الدخل'],['mon','المتابعة الشهرية'],['plan','التارجت'],['sales','المبيعات'],['ob','الالتزامات'],['docs','المستندات'],['calc','التسعير']];
 let RAW={},tab='sum',selMonth=null,at=null;
 
 // ---------- مساعدات ----------
@@ -218,8 +218,39 @@ const planRows=()=>rows('التارجت').filter(r=>isDate(r[0])).map(r=>({d:r[0
 // ---------- التنقل ----------
 function initNav(){document.getElementById('nav').innerHTML=TABS.map(([k,t])=>`<button role="tab" data-k="${k}" class="${k===tab?'on':''}" onclick="go('${k}')">${t}</button>`).join('')}
 function go(k){tab=k;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));render()}
-function render(){const v={sum:vSum,mon:vMon,plan:vPlan,sales:vSales,ob:vOb,docs:vDocs,calc:vCalc}[tab];
+function render(){const v={sum:vSum,inc:vInc,mon:vMon,plan:vPlan,sales:vSales,ob:vOb,docs:vDocs,calc:vCalc}[tab];
   document.getElementById('main').innerHTML=v();if(tab==='mon')animMon();if(tab==='calc')calcUpd();if(tab==='plan')planCalc()}
+
+// ---------- قائمة الدخل ----------
+const INC_REV=['تذكرة دخول','ورشة','إيفنت','باقة','اشتراك شهري'];
+const INC_DIR=['مواد ورش','سناك','رواتب - مقدمو البرنامج'];
+const INC_OP=['رواتب - إدارة وأخرى','إيجار','تسويق','مرافق','صيانة'];
+function incAgg(f){const rev={},dir={},op={};const add=(o,k,v)=>{o[k]=(o[k]||0)+v};
+  rows('المبيعات').filter(x=>isDate(x[0])&&f(x[0])).forEach(x=>add(rev,INC_REV.includes(x[1])?x[1]:'أخرى',N(x[5])));
+  rows('المصروفات').filter(x=>isDate(x[0])&&f(x[0])).forEach(x=>{const c=String(x[2]||'').trim(),a=N(x[3]);
+    if(INC_DIR.includes(c))add(dir,c,a);else add(op,INC_OP.includes(c)?c:(c.startsWith('رواتب')?'رواتب (غير مصنفة)':'أخرى'),a)});
+  return{rev,dir,op}}
+function vInc(){const m=monRows();if(!m.length)return'<div class="empty">لا توجد بيانات بعد.</div>';
+  const cur=curMonth(m),cp=cur.slice(0,7),y=cur.slice(0,4);
+  const pd=new Date(+y,+cur.slice(5,7)-2,1),pp=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0'),pdate=pp+'-01';
+  const A=[incAgg(d=>d.slice(0,7)===cp),incAgg(d=>d.slice(0,7)===pp),incAgg(d=>d.slice(0,4)===y&&d.slice(0,7)<=cp)];
+  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  const keys=(g,base)=>{const all=new Set();A.forEach(a=>Object.keys(a[g]).forEach(k=>all.add(k)));return[...base.filter(k=>all.has(k)),...[...all].filter(k=>!base.includes(k)&&k!=='أخرى'),...(all.has('أخرى')?['أخرى']:[])]};
+  const R=A.map(a=>sum(a.rev)),D=A.map(a=>sum(a.dir)),O=A.map(a=>sum(a.op)),G=R.map((r,i)=>r-D[i]),P=G.map((g,i)=>g-O[i]);
+  const L=t=>`<bdi dir="ltr">${t}</bdi>`,v=x=>x?L(fmt0(x)):'—';
+  const line=(l,vals,c='')=>`<tr class="${c}"><td style="text-align:right">${esc(l)}</td>${vals.map(x=>`<td class="num ${(c==='tot'&&x<0)?'neg':''}">${v(x)}</td>`).join('')}</tr>`;
+  const pct=(a,b)=>b?L(Math.round(a/b*100)+'%'):'—';
+  const sec=t=>`<tr><td colspan="4" style="text-align:right;color:var(--muted);font-size:.82rem;padding-top:14px;border-bottom:0">${t}</td></tr>`;
+  let h=sec('الإيرادات');keys('rev',INC_REV).forEach(k=>h+=line(k,A.map(a=>a.rev[k]||0)));h+=line('إجمالي الإيرادات',R,'tot');
+  h+=sec('التكاليف المباشرة (مواد وسناك ورواتب مقدمي البرنامج)');keys('dir',INC_DIR).forEach(k=>h+=line(k,A.map(a=>a.dir[k]||0)));h+=line('إجمالي التكاليف المباشرة',D,'tot');
+  h+=line('مجمل الربح',G,'tot');h+=`<tr><td style="text-align:right;color:var(--muted)">هامش مجمل الربح</td>${G.map((g,i)=>`<td>${pct(g,R[i])}</td>`).join('')}</tr>`;
+  h+=sec('المصاريف التشغيلية');keys('op',INC_OP).forEach(k=>h+=line(k,A.map(a=>a.op[k]||0)));h+=line('إجمالي المصاريف التشغيلية',O,'tot');
+  h+=line('صافي الربح أو الخسارة',P,'tot');h+=`<tr><td style="text-align:right;color:var(--muted)">هامش صافي الربح</td>${P.map((g,i)=>`<td>${pct(g,R[i])}</td>`).join('')}</tr>`;
+  const kp=(l,x,sub)=>`<div class="kpi"><div class="l">${l}</div><div class="v num ${x<0?'neg':''}">${L(fmt(x))}</div><div class="h">${sub}</div></div>`;
+  return `${mpick(m.map(x=>x.d),cur,'pickMonth','monStep',()=>'')}
+  <div class="kpis">${kp('الإيرادات',R[0],'د.ك · '+mLabel(cur))}${kp('مجمل الربح',G[0],'د.ك · هامش '+pct(G[0],R[0]))}${kp('صافي الربح',P[0],'د.ك · هامش '+pct(P[0],R[0]))}</div>
+  <div class="card"><h2>قائمة الدخل</h2><p class="sub">على أساس نقدي: اللي اتقبض واتدفع فعلاً في الشهر.</p>
+  <div class="tbl"><table class="inc"><thead><tr><th>البند (د.ك)</th><th>${mShort(cur)}</th><th>${mShort(pdate)}</th><th>من أول السنة</th></tr></thead><tbody>${h}</tbody></table></div></div>`}
 
 // ---------- الملخص ----------
 const sv=l=>{const r=(RAW['الملخص']||[]).find(x=>String(x[0]).trim()===l);return r?r[1]:''};
