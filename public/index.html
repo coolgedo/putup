@@ -109,6 +109,9 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--navy);outline-o
 .i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--navy-soft);color:var(--navy);font-size:.7rem;cursor:pointer;margin-inline-start:6px;border:0;font-family:inherit}
 .tip{display:none;background:var(--navy-soft);border-radius:8px;padding:8px 12px;font-size:.84rem;margin:6px 0 10px}
 .tip.show{display:block}
+.tip{color:var(--ink)}
+.kpi.hero .i{background:rgba(255,255,255,.22);color:#fff}
+@media (prefers-color-scheme:dark){.kpi.hero .i{background:rgba(12,22,48,.2);color:#0C1630}}
 td:first-child{white-space:nowrap}
 @media (max-width:560px){table{font-size:.8rem}th,td{padding:7px 4px}}
 
@@ -222,15 +225,15 @@ function vSum(){const s=settings(),m=monRows(),sm=sumRows();
   const st=String(sv('الوضع')||''),why=sv('سبب الوضع'),days=sv('أيام الكاش'),cash=N(sv('رصيد الكاش (د.ك)'));
   const yTot=N(sv('إجمالي مبيعات السنة (د.ك)')),lastS=svd('آخر تاريخ مبيعات'),mon=svd('الشهر المرجعي');
   const yr=(mon||(sm[0]&&sm[0].d)||'').slice(0,4);
-  const stc=cls(st)==='neu'?'':cls(st);
+  const noBal=!balDate;const stc=noBal?'':(cls(st)==='neu'?'':cls(st));
   const al=[];
   rows('الالتزامات').filter(x=>String(x[0]).trim()).forEach(x=>{if(x[6]==='متأخر'||x[6]==='عاجل')al.push(`${esc(x[0])}: ${x[6]} (${fmt(x[1])} د.ك، استحقاق ${dLabel(x[2])})`)});
   rows('المستندات').filter(x=>String(x[0]).trim()).forEach(x=>{if(x[4]==='منتهي'||x[4]==='قريب الانتهاء')al.push(`${esc(x[0])}: ${x[4]} (${dLabel(x[2])})`)});
   const okN=m.filter(r=>r.v==='الخطة تغطي').length,worst=m.length?m.reduce((a,b)=>a.diff<b.diff?a:b):null;
   const ins=[];if(m.length){ins.push(`الخطة تغطي الالتزامات في ${okN} شهر من ${m.length}.`);if(worst&&worst.diff<0)ins.push(`أضعف شهر في الخطة: ${mLabel(worst.d)}، ناقص ${fmt(-worst.diff)} د.ك عن التارجت.`)}
   return `<p class="asof">آخر تحديث: ${at?new Date(at).toLocaleString('ar-EG-u-nu-latn'):'-'}</p>
-  <div class="stat ${stc}"><div><div class="big">${st?'الوضع: '+esc(st):'الوضع غير محسوب بعد'}</div>
-   <div class="why">${esc(why||'سجّل رصيد البنك في تبويب رصيد البنك عشان الوضع يتحسب.')}</div>
+  <div class="stat ${stc}"><div><div class="big">${noBal?'الوضع: بانتظار رصيد البنك':st?'الوضع: '+esc(st):'الوضع غير محسوب بعد'}</div>
+   <div class="why">${noBal?'سجّل رصيد البنك الحالي في تبويب رصيد البنك في الشيت عشان الوضع يتحسب.':esc(why||'')}</div>
    <div class="when">${upto?'حتى '+dLabel(upto)+' (آخر عملية مسجلة)':''}</div></div></div>
   <div class="kpis">
    <div class="kpi hero"><div class="l">رصيد البنك${tip('t0','آخر رصيد سجلته في تبويب رصيد البنك، زائد المبيعات البنكية ناقص المصروفات البنكية اللي اتسجلت بعد تاريخه. النقدي ما بيدخلش هنا.')}</div><div class="v num">${fmt(bal)}</div><div class="h">د.ك${balDate?' · آخر رصيد مسجل '+dLabel(balDate):' · لم يُسجَّل رصيد بعد'}</div></div>
