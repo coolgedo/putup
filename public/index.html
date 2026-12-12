@@ -227,7 +227,7 @@ const svd=l=>{const v=sv(l);return isDate(v)&&v>'2000'?v:''};
 function vSum(){const s=settings(),m=monRows(),sm=sumRows();
   const bal=N(sv('رصيد البنك الحالي (د.ك)')),balDate=svd('تاريخ آخر رصيد مسجل'),upto=svd('حتى تاريخ (آخر عملية)');
   const ob=N(sv('التزامات الشهر (د.ك)')),paid=N(sv('المدفوع منها هذا الشهر (إيجار ورواتب)')),rem=N(sv('المتبقي من التزامات الشهر (د.ك)')),after=N(sv('المتبقي بعد التزامات الشهر (د.ك)'));
-  const st=String(sv('الوضع')||''),why=sv('سبب الوضع'),days=sv('أيام الكاش'),cash=N(sv('رصيد الكاش (د.ك)'));
+  const st=String(sv('الوضع')||''),why=sv('سبب الوضع'),days=sv('أيام الكاش'),cash=N(sv('رصيد الكاش (د.ك)')),cashSet=svd('تاريخ آخر رصيد كاش مسجل');
   const yTot=N(sv('إجمالي مبيعات السنة (د.ك)')),lastS=svd('آخر تاريخ مبيعات'),mon=svd('الشهر المرجعي');
   const yr=(mon||(sm[0]&&sm[0].d)||'').slice(0,4);
   const noBal=!balDate;const stc=noBal?'':(cls(st)==='neu'?'':cls(st));
@@ -245,7 +245,7 @@ function vSum(){const s=settings(),m=monRows(),sm=sumRows();
    <div class="kpi"><div class="l">التزامات ${mon?mLabel(mon):'الشهر'}</div><div class="v num">${fmt(ob)}</div><div class="h">د.ك · مدفوع ${fmt(paid)}</div></div>
    <div class="kpi"><div class="l">متبقي من الالتزامات</div><div class="v num">${fmt(rem)}</div><div class="h">د.ك</div></div>
    <div class="kpi"><div class="l">المتبقي بعد الالتزامات</div><div class="v num ${after<0?'neg':'pos'}">${fmt(after)}</div><div class="h">د.ك${days!==''?' · يكفي '+fmt0(days)+' يوم':''}</div></div>
-   ${cash!==0?`<div class="kpi"><div class="l">رصيد الكاش</div><div class="v num">${fmt(cash)}</div><div class="h">د.ك · نقدي خارج البنك</div></div>`:''}
+   ${(cash!==0||cashSet)?`<div class="kpi"><div class="l">رصيد الكاش</div><div class="v num">${fmt(cash)}</div><div class="h">د.ك · نقدي خارج البنك${upto?' · حتى '+dLabel(upto):''}</div></div>`:''}
   </div>
   <div class="card lnk" onclick="go('sales')" role="button" tabindex="0"><span class="go">فتح المبيعات ←</span><h2>إجمالي مبيعات ${yr||''}</h2>
    <div class="v num" style="font-size:1.6rem;font-weight:700">${fmt(yTot)} <small style="font-size:.9rem;font-weight:400">د.ك</small></div>
